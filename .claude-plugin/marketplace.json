@@ -1,0 +1,13 @@
+{
+  "name": "cc-timeline-mod",
+  "owner": {
+    "name": "mintonnee"
+  },
+  "description": "Agent session timeline for Claude Code and the Herdr desktop app.",
+  "plugins": [
+    {
+      "name": "agent-timeline",
+      "source": "./claude/agent-timeline"
+    }
+  ]
+}

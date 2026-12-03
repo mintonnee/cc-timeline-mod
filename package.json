@@ -1,0 +1,28 @@
+{
+  "name": "cc-timeline-mod",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Agent session timeline for Claude Code and the Herdr desktop app.",
+  "packageManager": "pnpm@12.18.0",
+  "engines": {
+    "node": ">=26.13.0 <27"
+  },
+  "scripts": {
+    "test": "node --test \"tests/**/*.test.*\"",
+    "typecheck": "tsc -p claude/agent-timeline",
+    "validate": "claude plugin validate claude/agent-timeline",
+    "check": "herdr-app check herdr/agent-timeline",
+    "sync:herdr": "node scripts/sync-herdr.mjs",
+    "dev:herdr": "node scripts/sync-herdr.mjs --watch",
+    "verify": "pnpm test && pnpm validate && pnpm check"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.0"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mintonnee/cc-timeline-mod.git"
+  }
+}

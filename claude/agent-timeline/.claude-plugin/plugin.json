@@ -1,0 +1,10 @@
+{
+  "name": "agent-timeline",
+  "version": "0.2.0",
+  "description": "Records this session's prompts, tool calls and turn ends, shows them in a Timeline pane, and writes them to a file the Herdr agent-timeline panel reads.",
+  "author": { "name": "mintonnee" },
+  "homepage": "https://github.com/mintonnee/cc-timeline-mod",
+  "repository": "https://github.com/mintonnee/cc-timeline-mod",
+  "license": "MIT",
+  "types": "./types/index.d.ts"
+}
