@@ -330,3 +330,63 @@ export function formatClock(at: number): string {
   const pad = (n: number) => String(n).padStart(2, '0')
   return `${pad(date.getHours())}:${pad(date.getMinutes())}`
 }
+
+/** A transcript row as `$.session.messages({ last })` reads it: the parts a restore uses. */
+export type TranscriptRow = {
+  role: 'user' | 'assistant'
+  text: string
+  uuid?: string
+  toolUses: readonly { tool_use_id: string; tool: string; input: Readonly<Record<string, unknown>>; text?: string; isError?: boolean }[]
+  toolResults?: readonly unknown[]
+}
+
+/**
+ * Rebuilds the events of a session the mod never recorded (one from before it
+ * was installed, resumed with /resume) from its transcript. The transcript
+ * holds no times, so every event gets `now` and turns no duration.
+ */
+export function restore(timeline: Timeline, rows: readonly TranscriptRow[], now: number): void {
+  let answer: { text: string; uuid?: string } | undefined
+  let isTurnOpen = false
+  const endTurn = () => {
+    if (!isTurnOpen) return
+    append(timeline, {
+      kind: 'end',
+      id: `${answer?.uuid ?? `restored-${timeline.events.length}`}:end`,
+      at: now,
+      reason: 'answer',
+      ms: 0,
+      answer: clip(answer?.text ?? ''),
+      ...(answer?.uuid === undefined ? {} : { target: answer.uuid }),
+    }, now)
+    answer = undefined
+    isTurnOpen = false
+  }
+  for (const row of rows) {
+    if (row.role === 'user') {
+      // A row of tool results, or an empty one, is part of the turn.
+      if (row.text.trim() === '' || (row.toolResults?.length ?? 0) > 0) continue
+      endTurn()
+      const id = row.uuid ?? `restored-${timeline.events.length}`
+      const target = row.uuid === undefined ? {} : { target: row.uuid }
+      const isNotice = /^\s*<[\w-]+>/.test(row.text)
+      append(timeline, isNotice
+        ? { kind: 'notice', id, at: now, origin: 'restored', text: noticeText(row.text), ...target }
+        : { kind: 'prompt', id, at: now, text: clip(row.text), ...target }, now)
+      isTurnOpen = true
+      continue
+    }
+    for (const use of row.toolUses) {
+      append(timeline, {
+        kind: 'tool',
+        id: use.tool_use_id,
+        at: now,
+        tool: use.tool,
+        summary: summarize(use.input),
+        state: use.isError === true ? 'error' : 'done',
+      }, now)
+    }
+    if (row.text.trim() !== '') answer = { text: row.text, ...(row.uuid === undefined ? {} : { uuid: row.uuid }) }
+  }
+  endTurn()
+}

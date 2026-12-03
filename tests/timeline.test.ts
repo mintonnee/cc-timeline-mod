@@ -12,6 +12,7 @@ import {
   noticeText,
   paneRows,
   parse,
+  restore,
   settleTool,
   summarize,
   targetOpenTurn,
@@ -155,4 +156,27 @@ test('paneRows folds a run of tool calls into one row', () => {
   assert.equal(tools.names, 'Bash 2 · Read')
   assert.equal(tools.failed, 1)
   assert.equal(tools.isRunning, true)
+})
+
+test('restore rebuilds turns from a transcript the mod never recorded', () => {
+  const timeline = create('s', '/tmp', null, 0)
+  restore(timeline, [
+    { role: 'user', text: 'fix the bug', uuid: 'u1', toolUses: [] },
+    { role: 'assistant', text: 'Looking.', uuid: 'a1', toolUses: [
+      { tool_use_id: 't1', tool: 'Read', input: { file_path: '/x.ts' } },
+      { tool_use_id: 't2', tool: 'Bash', input: { command: 'false' }, isError: true },
+    ] },
+    { role: 'user', text: '', uuid: 'r1', toolUses: [], toolResults: [{}] },
+    { role: 'assistant', text: 'Fixed it.', uuid: 'a2', toolUses: [] },
+    { role: 'user', text: '<task-notification><summary>build done</summary></task-notification>', uuid: 'u2', toolUses: [] },
+  ], 7)
+  assert.deepEqual(timeline.events.map(e => e.kind), ['prompt', 'tool', 'tool', 'end', 'notice', 'end'])
+  const [prompt, read, bash, end, notice] = timeline.events
+  assert.equal(prompt?.kind === 'prompt' && prompt.target, 'u1')
+  assert.equal(read?.kind === 'tool' && read.summary, '/x.ts')
+  assert.equal(bash?.kind === 'tool' && bash.state, 'error')
+  assert.equal(end?.kind === 'end' && end.answer, 'Fixed it.')
+  assert.equal(end?.kind === 'end' && end.target, 'a2')
+  assert.equal(notice?.kind === 'notice' && notice.text, 'build done')
+  assert.ok(timeline.events.every(e => e.at === 7))
 })

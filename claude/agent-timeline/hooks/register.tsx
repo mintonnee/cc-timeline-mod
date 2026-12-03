@@ -13,6 +13,7 @@ import {
   noticeText,
   paneRows,
   parse,
+  restore,
   settleTool,
   summarize,
   targetOpenTurn,
@@ -103,6 +104,34 @@ function save($: EngineInterface, target: Open): Promise<void> {
   return writes
 }
 
+// The newest transcript rows a restore reads.
+const RESTORE_ROWS = 400
+
+/**
+ * After /resume, /clear or /branch the process runs another session: the
+ * timeline, the Herdr terminal's pointer and the pane follow it. A session the
+ * mod never recorded is rebuilt from its transcript.
+ */
+async function follow($: EngineInterface): Promise<void> {
+  open = undefined
+  pendingOrigin = undefined
+  promptRow = undefined
+  answerRow = undefined
+  try {
+    const timeline = await (await current($)).ready
+    if (timeline.events.length === 0) {
+      const rows = await $.session.messages({ last: RESTORE_ROWS })
+      if (Array.isArray(rows) && rows.length > 0) {
+        await record($, (target, now) => restore(target, rows, now), true)
+        return
+      }
+    }
+  } catch (error) {
+    $.ui.log(`agent-timeline: not restored: ${String(error)}`, { to: 'debug' })
+  }
+  await record($, () => undefined, true)
+}
+
 /**
  * Recording never gets in the way of the event it records. `isTurnEdge` also
  * rewrites the session's head, which changes only where a turn starts or ends.
@@ -148,6 +177,13 @@ export const register: Register = on => {
     void $.ui.open({ id: PANE, title: TITLE })
     return next(e)
   })
+
+  // Follows the swap, never holds it up: a failure here still lets it run.
+  on('session.load', async ($, e, next) => {
+    const loaded = await next(e)
+    if (loaded.id !== undefined) await follow($)
+    return loaded
+  }).catch(($, e, next) => next(e))
 
   on('command.run', { command: 'timeline' }, async $ => {
     const isOpen = (await $.ui.panes()).some(pane => pane.id === PANE)

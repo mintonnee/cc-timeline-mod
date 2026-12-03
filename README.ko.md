@@ -12,6 +12,7 @@
 - 행을 클릭하면 전체 텍스트가 펼쳐지고, 도구 묶음은 호출마다 한 줄씩 펼쳐집니다. `↗`를 누르면 transcript가 그 행으로 스크롤됩니다.
 - `/timeline`으로 pane을 열고 닫습니다. 데스크톱 앱에서는 옆 pane들 사이에, 터미널에서는 fullscreen transcript 옆에 붙습니다.
 - 모든 세션을 `~/.claude/agent-timeline/`에 기록하고, Herdr 패널이 이 기록을 읽습니다.
+- `/resume`, `/clear`, `/branch`를 따라갑니다. pane과 Herdr 패널이 터미널에서 지금 실행 중인 세션으로 바뀝니다. mod 설치 전에 만든 세션은 transcript에서 타임라인을 복원합니다(시간 정보는 없음).
 
 **Herdr** (`herdr/agent-timeline/`, Herdr mod)
 

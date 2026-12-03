@@ -12,6 +12,7 @@ An agent session timeline for [Claude Code](https://claude.com/claude-code) and 
 - Click a row to open its whole text, or a row per tool call; `↗` scrolls the transcript to that row.
 - `/timeline` shows or hides the pane. On the desktop app it opens among the side panes; in the terminal it docks beside the fullscreen transcript.
 - Records every session to `~/.claude/agent-timeline/`, which the Herdr panel reads.
+- Follows `/resume`, `/clear` and `/branch`: the pane and the Herdr panel switch to the session the terminal runs now. A session recorded before the mod was installed is rebuilt from its transcript (without times).
 
 **In Herdr** (`herdr/agent-timeline/`, a Herdr mod)
 
