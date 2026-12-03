@@ -16,7 +16,8 @@ import { fileURLToPath } from 'node:url'
 
 import { LAYOUT, OLD_TABS, isPatched, patchLayout } from './timeline-layout.mjs'
 
-const source = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'herdr')
+// The shareable folder, laid out like Herdr's home (see herdr/timeline/RECIPE.md).
+const source = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'herdr', 'timeline', 'mods')
 const appHome = process.env.HERDR_APP_HOME ?? join(homedir(), '.config', 'herdr-app')
 const target = join(appHome, 'mods')
 // Marks a copy as this script's, so it never overwrites someone else's mod.

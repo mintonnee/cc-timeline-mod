@@ -14,7 +14,7 @@ An agent session timeline for [Claude Code](https://claude.com/claude-code) and 
 - Records every session to `~/.claude/agent-timeline/`, which the Herdr panel reads.
 - Follows `/resume`, `/clear` and `/branch`: the pane and the Herdr panel switch to the session the terminal runs now. A session recorded before the mod was installed is rebuilt from its transcript (without times).
 
-**In Herdr** (`herdr/agent-timeline/`, a Herdr mod)
+**In Herdr** (`herdr/timeline/mods/agent-timeline/`, a Herdr mod)
 
 - A panel with the timeline of the focused agent, following focus from terminal to terminal.
 - A **Timeline** toggle in the tab bar, beside Files and Changes.
@@ -38,23 +38,30 @@ Answer `y` to add the marketplace, then pick a scope.
 
 ### Herdr mod
 
-Needs [mise](https://mise.jdx.dev) (or Node 26 and pnpm 12) and Herdr installed.
+Ask the agent running in Herdr:
+
+```text
+Read ~/.config/herdr-app/AGENTS.md, then add this layout: https://github.com/mintonnee/cc-timeline-mod/tree/main/herdr/timeline
+```
+
+It follows [`herdr/timeline/RECIPE.md`](herdr/timeline/RECIPE.md): copies `mods/agent-timeline` and `mods/timeline-button`, adds the `main-timeline` layout and switches to it.
+Herdr's own tab bar stays as it ships, with a Timeline button block after it, and the right panel gets the timeline page.
+`ctrl-shift-l` switches back to your layout.
+
+By hand, with Node 18 or later:
 
 ```sh
 git clone https://github.com/mintonnee/cc-timeline-mod.git
 cd cc-timeline-mod
-mise install
-pnpm install
-pnpm sync:herdr
+node scripts/sync-herdr.mjs
 herdr-app do layout.switch '{"name":"main-timeline"}'
 ```
 
-`pnpm sync:herdr` copies the mods into `~/.config/herdr-app/mods` and patches the `main-timeline` layout, made from Herdr's `main` the first time:
-Herdr's own tab bar stays as it ships, in a row with the `timeline-button` block after it, and the right panel gets the timeline page.
-Herdr's own layouts are read-only, which is why it patches a copy.
+The script copies the mods into `~/.config/herdr-app/mods` and patches `main-timeline`, made from your Herdr's `main` the first time (Herdr's own layouts are read-only, which is why it patches a copy).
 
-- `pnpm sync:herdr --layout <name>` patches a layout of your own instead, e.g. one another mod already changed. A `tab-bar` row another mod added is reused.
-- `pnpm sync:herdr --rebuild` makes `main-timeline` again from Herdr's current `main`, after a Herdr update changed it.
+- `--layout <name>` patches a layout of your own instead, e.g. one another mod already changed. A `tab-bar` row another mod added is reused.
+- `--rebuild` makes `main-timeline` again from Herdr's current `main`, after a Herdr update changed it.
+- `--remove` deletes everything it installed; `herdr-app do layout.switch '{"name":"main"}'` returns to Herdr's layout.
 
 Without the layout, open the panel as a pane beside the focused terminal:
 
@@ -62,15 +69,13 @@ Without the layout, open the panel as a pane beside the focused terminal:
 herdr-app do pane.split '{"direction":"right","mod":"agent-timeline"}'
 ```
 
-`node scripts/sync-herdr.mjs --remove` deletes everything the script installed; `herdr-app do layout.switch '{"name":"main"}'` returns to Herdr's layout.
-
 ## How it fits together
 
 | Part | Folder | What it does |
 | --- | --- | --- |
 | Claude Code mod | `claude/agent-timeline/` | Records turns and tool calls to `~/.claude/agent-timeline/` and draws the Timeline pane |
-| Herdr mod | `herdr/agent-timeline/` | Watches that folder and draws the timeline of the focused agent |
-| Herdr mod | `herdr/timeline-button/` | The Timeline button beside Herdr's tab bar |
+| Herdr mod | `herdr/timeline/mods/agent-timeline/` | Watches that folder and draws the timeline of the focused agent |
+| Herdr mod | `herdr/timeline/mods/timeline-button/` | The Timeline button beside Herdr's tab bar |
 | Sync script | `scripts/` | Copies the Herdr mods and patches the layout |
 
 The two mods share only files:
@@ -93,8 +98,10 @@ pnpm typecheck      # needs the types Claude Code lays beside the mod once it ha
 
 The Herdr app does not hot-reload a symlinked mod folder, which is why the mod is copied.
 
+`herdr/timeline/` is the folder Herdr shares (its `RECIPE.md` is the brief the installing agent follows, `preview.png` its picture). Its `layouts/main-timeline.json` is built from this machine's Herdr `main`: after a Herdr update changed `main`, rebuild it with `node scripts/reference-layout.mjs` and commit it.
+
 The Herdr mod's editor types (`gpui-kit.d.ts`) are not committed: Herdr writes them for the running version into a mod folder each time it loads it.
-`herdr-app check herdr/agent-timeline` writes them into this repository's folder.
+`herdr-app check herdr/timeline/mods/agent-timeline` writes them into this repository's folder.
 
 ## License
 

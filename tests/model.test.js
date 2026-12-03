@@ -18,7 +18,7 @@ import {
   resumeCommand,
   sortHeads,
   toRows,
-} from '../herdr/agent-timeline/model.js'
+} from '../herdr/timeline/mods/agent-timeline/model.js'
 
 const timeline = {
   version: 1,

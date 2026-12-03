@@ -14,7 +14,7 @@
 - 모든 세션을 `~/.claude/agent-timeline/`에 기록하고, Herdr 패널이 이 기록을 읽습니다.
 - `/resume`, `/clear`, `/branch`를 따라갑니다. pane과 Herdr 패널이 터미널에서 지금 실행 중인 세션으로 바뀝니다. mod 설치 전에 만든 세션은 transcript에서 타임라인을 복원합니다(시간 정보는 없음).
 
-**Herdr** (`herdr/agent-timeline/`, Herdr mod)
+**Herdr** (`herdr/timeline/mods/agent-timeline/`, Herdr mod)
 
 - 포커스된 에이전트의 타임라인을 보여 주는 패널입니다. 터미널을 옮겨 다니면 포커스를 따라갑니다.
 - 탭 바의 Files, Changes 옆에 **Timeline** 토글이 생깁니다.
@@ -38,23 +38,30 @@ marketplace 추가를 묻는 질문에 `y`로 답한 다음 설치 범위(scope)
 
 ### Herdr mod
 
-[mise](https://mise.jdx.dev)(또는 Node 26과 pnpm 12)와 Herdr가 설치되어 있어야 합니다.
+Herdr 안에서 실행 중인 에이전트에게 이렇게 요청하세요.
+
+```text
+Read ~/.config/herdr-app/AGENTS.md, then add this layout: https://github.com/mintonnee/cc-timeline-mod/tree/main/herdr/timeline
+```
+
+에이전트가 [`herdr/timeline/RECIPE.md`](herdr/timeline/RECIPE.md)를 따라 `mods/agent-timeline`과 `mods/timeline-button`을 복사하고, `main-timeline` 레이아웃을 추가한 뒤 그 레이아웃으로 전환합니다.
+Herdr 탭 바는 원본 그대로 두고 그 옆에 Timeline 버튼 블록을 붙이며, 오른쪽 패널에 타임라인 페이지를 추가합니다.
+`ctrl-shift-l`로 원래 레이아웃으로 돌아갈 수 있습니다.
+
+직접 설치하려면 Node 18 이상이 필요합니다.
 
 ```sh
 git clone https://github.com/mintonnee/cc-timeline-mod.git
 cd cc-timeline-mod
-mise install
-pnpm install
-pnpm sync:herdr
+node scripts/sync-herdr.mjs
 herdr-app do layout.switch '{"name":"main-timeline"}'
 ```
 
-`pnpm sync:herdr`는 mod를 `~/.config/herdr-app/mods`에 복사하고 `main-timeline` 레이아웃을 고칩니다. 이 레이아웃은 처음 실행할 때 Herdr의 `main`을 복사해 만듭니다.
-Herdr 탭 바는 원본 그대로 두고, 같은 행 오른쪽에 `timeline-button` 블록을 붙이며, 오른쪽 패널에 타임라인 페이지를 추가합니다.
-Herdr 기본 레이아웃은 read-only라서 복사본을 고치는 방식을 씁니다.
+스크립트는 mod를 `~/.config/herdr-app/mods`에 복사하고 `main-timeline` 레이아웃을 고칩니다. 이 레이아웃은 처음 실행할 때 설치된 Herdr의 `main`을 복사해 만듭니다(Herdr 기본 레이아웃은 read-only라서 복사본을 고칩니다).
 
-- `pnpm sync:herdr --layout <name>`: 직접 만든 다른 레이아웃(예: 다른 mod가 이미 고친 레이아웃)을 고칩니다. 다른 mod가 만든 `tab-bar` 행이 있으면 그 행을 그대로 씁니다.
-- `pnpm sync:herdr --rebuild`: Herdr 업데이트로 `main`이 바뀌었을 때, 지금의 `main`에서 `main-timeline`을 다시 만듭니다.
+- `--layout <name>`: 직접 만든 다른 레이아웃(예: 다른 mod가 이미 고친 레이아웃)을 고칩니다. 다른 mod가 만든 `tab-bar` 행이 있으면 그 행을 그대로 씁니다.
+- `--rebuild`: Herdr 업데이트로 `main`이 바뀌었을 때, 지금의 `main`에서 `main-timeline`을 다시 만듭니다.
+- `--remove`: 스크립트가 설치한 것을 모두 지웁니다. `herdr-app do layout.switch '{"name":"main"}'`으로 Herdr 기본 레이아웃으로 돌아갑니다.
 
 레이아웃을 바꾸지 않고, 포커스된 터미널 옆에 패널을 pane으로 열 수도 있습니다.
 
@@ -62,15 +69,13 @@ Herdr 기본 레이아웃은 read-only라서 복사본을 고치는 방식을 �
 herdr-app do pane.split '{"direction":"right","mod":"agent-timeline"}'
 ```
 
-`node scripts/sync-herdr.mjs --remove`는 스크립트가 설치한 것을 모두 지웁니다. `herdr-app do layout.switch '{"name":"main"}'`으로 Herdr 기본 레이아웃으로 돌아갑니다.
-
 ## 구성
 
 | 부분 | 폴더 | 하는 일 |
 | --- | --- | --- |
 | Claude Code mod | `claude/agent-timeline/` | 턴과 도구 호출을 `~/.claude/agent-timeline/`에 기록하고 Timeline pane을 그립니다 |
-| Herdr mod | `herdr/agent-timeline/` | 그 폴더를 지켜보며 포커스된 에이전트의 타임라인을 그립니다 |
-| Herdr mod | `herdr/timeline-button/` | Herdr 탭 바 옆의 Timeline 버튼 |
+| Herdr mod | `herdr/timeline/mods/agent-timeline/` | 그 폴더를 지켜보며 포커스된 에이전트의 타임라인을 그립니다 |
+| Herdr mod | `herdr/timeline/mods/timeline-button/` | Herdr 탭 바 옆의 Timeline 버튼 |
 | sync 스크립트 | `scripts/` | Herdr mod를 복사하고 레이아웃을 고칩니다 |
 
 두 mod는 파일로만 정보를 주고받습니다.
@@ -93,8 +98,10 @@ pnpm typecheck      # Claude Code가 mod를 한 번 불러와 타입 파일을 �
 
 Herdr 앱은 심볼릭 링크로 연결한 mod 폴더를 hot-reload하지 않아서 mod를 복사하는 방식을 씁니다.
 
+`herdr/timeline/`은 Herdr 공유 형식의 폴더입니다. `RECIPE.md`는 설치하는 에이전트가 따르는 지시서이고 `preview.png`는 미리보기 이미지입니다. `layouts/main-timeline.json`은 이 컴퓨터의 Herdr `main`으로 만든 것이라, Herdr 업데이트로 `main`이 바뀌면 `node scripts/reference-layout.mjs`로 다시 만들어 커밋하세요.
+
 Herdr mod의 에디터용 타입(`gpui-kit.d.ts`)은 커밋하지 않습니다. Herdr가 mod를 불러올 때마다 실행 중인 버전에 맞춰 그 폴더에 새로 씁니다.
-`herdr-app check herdr/agent-timeline`을 실행하면 이 리포 폴더에 생깁니다.
+`herdr-app check herdr/timeline/mods/agent-timeline`을 실행하면 이 리포 폴더에 생깁니다.
 
 ## 라이선스
 

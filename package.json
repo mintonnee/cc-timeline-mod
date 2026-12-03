@@ -1,6 +1,6 @@
 {
   "name": "cc-timeline-mod",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "description": "Agent session timeline for Claude Code and the Herdr desktop app.",
@@ -12,7 +12,7 @@
     "test": "node --test \"tests/**/*.test.*\"",
     "typecheck": "tsc -p claude/agent-timeline",
     "validate": "claude plugin validate claude/agent-timeline",
-    "check": "herdr-app check herdr/agent-timeline",
+    "check": "herdr-app check herdr/timeline/mods/agent-timeline && herdr-app check herdr/timeline/mods/timeline-button",
     "sync:herdr": "node scripts/sync-herdr.mjs",
     "dev:herdr": "node scripts/sync-herdr.mjs --watch",
     "verify": "pnpm test && pnpm validate && pnpm check"
