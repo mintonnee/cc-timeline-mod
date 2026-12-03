@@ -48,9 +48,12 @@ pnpm sync:herdr
 herdr-app do layout.switch '{"name":"main-timeline"}'
 ```
 
-`pnpm sync:herdr` copies the mod into `~/.config/herdr-app/mods` and adds the tab bar toggle.
-Herdr's own mods and layouts are read-only, so it derives clones of the ones the app ships: the `tabs-timeline` mod (Herdr's `tabs` with the Timeline button) and the `main-timeline` layout (Herdr's `main`, using that mod, with the timeline in the right panel).
-Run it again after a Herdr update to pick up its changes; it stops with an error if Herdr's `tabs` mod no longer looks as expected.
+`pnpm sync:herdr` copies the mods into `~/.config/herdr-app/mods` and patches the `main-timeline` layout, made from Herdr's `main` the first time:
+Herdr's own tab bar stays as it ships, in a row with the `timeline-button` block after it, and the right panel gets the timeline page.
+Herdr's own layouts are read-only, which is why it patches a copy.
+
+- `pnpm sync:herdr --layout <name>` patches a layout of your own instead, e.g. one another mod already changed. A `tab-bar` row another mod added is reused.
+- `pnpm sync:herdr --rebuild` makes `main-timeline` again from Herdr's current `main`, after a Herdr update changed it.
 
 Without the layout, open the panel as a pane beside the focused terminal:
 
@@ -66,7 +69,8 @@ herdr-app do pane.split '{"direction":"right","mod":"agent-timeline"}'
 | --- | --- | --- |
 | Claude Code mod | `claude/agent-timeline/` | Records turns and tool calls to `~/.claude/agent-timeline/` and draws the Timeline pane |
 | Herdr mod | `herdr/agent-timeline/` | Watches that folder and draws the timeline of the focused agent |
-| Sync script | `scripts/` | Copies the Herdr mod and derives the tab bar toggle |
+| Herdr mod | `herdr/timeline-button/` | The Timeline button beside Herdr's tab bar |
+| Sync script | `scripts/` | Copies the Herdr mods and patches the layout |
 
 The two mods share only files:
 

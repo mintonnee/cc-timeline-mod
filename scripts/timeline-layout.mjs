@@ -1,32 +1,15 @@
-// Builds a Timeline toggle into Herdr's tab bar. Herdr's own mods and layouts
-// are read-only (replaced on every start), so this derives clones of them from
-// what the app ships: `tabs` -> `tabs-timeline`, with a Timeline button beside
-// Files and Changes, and layout `main` -> `main-timeline`, whose right panel
-// stacks the agent-timeline mod beside the files and changes ones.
+// Puts a Timeline button beside Herdr's tab bar and the agent-timeline mod in
+// its right panel, by patching a layout. Herdr's own `tabs` block stays as it
+// ships: it moves into a `tab-bar` row with the button block after it, so the
+// tab bar keeps updating with Herdr. The patch only adds what is missing, so
+// it runs again on its own output, and on a layout another mod patched the
+// same way (a `tab-bar` row is reused, not nested).
 
-export const TABS = 'tabs-timeline'
 export const LAYOUT = 'main-timeline'
-const PANEL_ID = 'timeline'
-
-const ENABLED = 'const enabled = shared("workspace.panels") ?? ["files", "changes"];'
-const CHANGES_BUTTON =
-  '.when(enabled.includes("changes"), el => el.child(panelButton("changes", "Changes", "mods/changes/changes.svg")))'
-
-/** The tabs mod's main.js with the Timeline button; throws where Herdr's code moved. */
-export function patchTabs(source) {
-  for (const anchor of [ENABLED, CHANGES_BUTTON]) {
-    if (!source.includes(anchor)) {
-      throw new Error(`Herdr's tabs mod changed: "${anchor.slice(0, 60)}…" is not in it`)
-    }
-  }
-  return source
-    .replaceAll('mods/tabs/', `mods/${TABS}/`)
-    .replace(ENABLED, ENABLED.replace(/;$/, `.concat("${PANEL_ID}");`))
-    .replace(
-      CHANGES_BUTTON,
-      `${CHANGES_BUTTON}\n      .child(panelButton("${PANEL_ID}", "Timeline", "mods/agent-timeline/timeline.svg"))`,
-    )
-}
+export const BUTTON = 'timeline-button'
+const PAGE = 'timeline'
+// What an earlier version of this script installed in place of Herdr's tabs.
+export const OLD_TABS = 'tabs-timeline'
 
 function find(node, id) {
   if (node?.id === id) return node
@@ -37,26 +20,64 @@ function find(node, id) {
   return null
 }
 
+function findParent(node, id) {
+  for (const child of node?.children ?? []) {
+    if (child.id === id) return node
+    const found = findParent(child, id)
+    if (found) return found
+  }
+  return null
+}
+
 function renameMod(node, from, to) {
   if (node?.content?.mod === from) node.content.mod = to
   for (const child of node?.children ?? []) renameMod(child, from, to)
 }
 
-/** Layout `main` with the clone of tabs and a timeline block in the right panel. */
-export function patchLayout(main) {
-  const layout = structuredClone(main)
-  const body = find(layout, 'panel-body')
-  if (body?.type !== 'stack' || !Array.isArray(body.children)) {
-    throw new Error("Herdr's main layout changed: it has no panel-body stack")
+/** The layout with the Timeline button and page; throws where Herdr's layout changed. */
+export function patchLayout(source) {
+  const layout = structuredClone(source)
+  for (const id of ['tabs', 'panel', 'panel-body']) {
+    if (!find(layout, id)) throw new Error(`the layout has no '${id}' node, so it can't be patched`)
   }
-  renameMod(layout, 'tabs', TABS)
-  if (!body.children.some(child => child.id === PANEL_ID)) {
-    body.children.push({ id: PANEL_ID, type: 'block', content: { mod: 'agent-timeline' } })
+  renameMod(layout, OLD_TABS, 'tabs')
+
+  let bar = findParent(layout, 'tabs')
+  if (bar?.id !== 'tab-bar') {
+    const parent = bar
+    if (!parent) throw new Error("the 'tabs' node has no parent to hold a tab-bar row")
+    const index = parent.children.findIndex(child => child.id === 'tabs')
+    const tabs = parent.children[index]
+    bar = { id: 'tab-bar', type: 'row' }
+    if (tabs.size !== undefined) {
+      bar.size = tabs.size
+      delete tabs.size
+    }
+    bar.resizable = false
+    bar.children = [tabs]
+    parent.children[index] = bar
+  }
+  if (!find(bar, BUTTON)) {
+    bar.children.push({
+      id: BUTTON,
+      type: 'block',
+      size: { px: 100 },
+      window_drag: true,
+      content: { mod: BUTTON },
+    })
+  }
+
+  const body = find(layout, 'panel-body')
+  if (body.type !== 'stack' || !Array.isArray(body.children)) {
+    throw new Error("the layout's panel-body is not a stack")
+  }
+  if (!body.children.some(child => child.id === PAGE)) {
+    body.children.push({ id: PAGE, type: 'block', content: { mod: 'agent-timeline' } })
   }
   return layout
 }
 
-/** Whether a layout file is one this script wrote (so it may be rewritten). */
-export function isOurLayout(layout) {
-  return find(layout, 'panel-body')?.children?.some(child => child.id === PANEL_ID) === true
+/** Whether this script's patch is in the layout (so it may rewrite the file). */
+export function isPatched(layout) {
+  return Boolean(find(layout, BUTTON)) || JSON.stringify(layout).includes(`"${OLD_TABS}"`)
 }

@@ -4,15 +4,17 @@
 //   node scripts/sync-herdr.mjs            copy once
 //   node scripts/sync-herdr.mjs --watch    copy, then again on every save
 //   node scripts/sync-herdr.mjs --remove   delete the copies this script made
-// It also derives the `tabs-timeline` mod and `main-timeline` layout from
-// Herdr's own (see timeline-layout.mjs): the Timeline toggle in the tab bar.
+// It also puts a Timeline button beside Herdr's tab bar (see timeline-layout.mjs),
+// patching the `main-timeline` layout, made from Herdr's `main` when missing:
+//   --layout <name>   patch that layout of yours instead (not one Herdr ships)
+//   --rebuild         make the layout again from Herdr's current `main`
 import { copyFile, mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises'
 import { watch } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { LAYOUT, TABS, isOurLayout, patchLayout, patchTabs } from './timeline-layout.mjs'
+import { LAYOUT, OLD_TABS, isPatched, patchLayout } from './timeline-layout.mjs'
 
 const source = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'herdr')
 const appHome = process.env.HERDR_APP_HOME ?? join(homedir(), '.config', 'herdr-app')
@@ -60,43 +62,42 @@ async function remove(name) {
   console.log(`${name}: removed ${to}`)
 }
 
-const layoutPath = join(appHome, 'layouts', `${LAYOUT}.json`)
+const flag = name => {
+  const at = process.argv.indexOf(name)
+  return at < 0 ? undefined : process.argv[at + 1]
+}
+const layoutName = flag('--layout') ?? LAYOUT
+const layoutPath = join(appHome, 'layouts', `${layoutName}.json`)
+
+/** The layouts Herdr ships, which it replaces on every start. */
+async function shippedLayouts() {
+  const installed = JSON.parse(await readFile(join(appHome, 'installed.json'), 'utf8').catch(() => '{}'))
+  return new Set(Object.keys(installed).filter(key => key.startsWith('layout:')).map(key => key.slice(7)))
+}
 
 async function syncToggle() {
-  const tabsFrom = join(target, 'tabs')
-  const tabsTo = join(target, TABS)
-  if (!(await isOurs(tabsTo))) {
-    console.error(`skipped ${tabsTo}: it exists and this script did not make it`)
-    process.exitCode = 1
-    return
+  if (!/^[\w.-]+$/.test(layoutName)) throw new Error(`not a layout name: ${layoutName}`)
+  if ((await shippedLayouts()).has(layoutName)) {
+    throw new Error(`${layoutName} is one of Herdr's own layouts, which it restores on every start; clone it first (herdr-app do layout.clone '{"name":"${layoutName}","as":"my-layout"}') and pass --layout my-layout`)
   }
-  const main = patchTabs(await readFile(join(tabsFrom, 'main.js'), 'utf8'))
-  const layout = patchLayout(JSON.parse(await readFile(join(appHome, 'layouts', 'main.json'), 'utf8')))
-  if (await exists(layoutPath)) {
-    const current = JSON.parse(await readFile(layoutPath, 'utf8'))
-    if (!isOurLayout(current)) {
-      console.error(`skipped ${layoutPath}: it exists and this script did not make it`)
-      process.exitCode = 1
-      return
-    }
+  const isRebuild = process.argv.includes('--rebuild') || !(await exists(layoutPath))
+  const base = JSON.parse(await readFile(isRebuild ? join(appHome, 'layouts', 'main.json') : layoutPath, 'utf8'))
+  if (!isRebuild && flag('--layout') === undefined && !isPatched(base)) {
+    throw new Error(`${layoutPath} exists and this script did not make it; pass --layout ${LAYOUT} to patch it anyway`)
   }
-  await mkdir(tabsTo, { recursive: true })
-  await writeFile(join(tabsTo, MARKER), `derived from ${tabsFrom}\n`)
-  const files = (await readdir(tabsFrom, { withFileTypes: true })).filter(
-    entry => entry.isFile() && !entry.name.startsWith('.') && !APP_WRITTEN.has(entry.name) && entry.name !== 'main.js',
-  )
-  for (const file of files) await copyFile(join(tabsFrom, file.name), join(tabsTo, file.name))
-  await writeFile(join(tabsTo, 'main.js'), main)
+  const layout = patchLayout(base)
   await writeFile(layoutPath, `${JSON.stringify(layout, null, 2)}\n`)
-  console.log(`${TABS}: derived from Herdr's tabs -> ${tabsTo}`)
-  console.log(`${LAYOUT}: layout -> ${layoutPath} (herdr-app do layout.switch '{"name":"${LAYOUT}"}')`)
+  console.log(`${layoutName}: ${isRebuild ? "made from Herdr's main" : 'patched'} -> ${layoutPath}`)
+  // An earlier version installed a clone of Herdr's tabs; the layout no longer uses it.
+  await remove(OLD_TABS)
+  console.log(`switch to it: herdr-app do layout.switch '{"name":"${layoutName}"}'`)
 }
 
 async function removeToggle() {
-  await remove(TABS)
-  if (await exists(layoutPath) && isOurLayout(JSON.parse(await readFile(layoutPath, 'utf8')))) {
+  await remove(OLD_TABS)
+  if (layoutName === LAYOUT && (await exists(layoutPath)) && isPatched(JSON.parse(await readFile(layoutPath, 'utf8')))) {
     await rm(layoutPath)
-    console.log(`${LAYOUT}: removed ${layoutPath}`)
+    console.log(`${layoutName}: removed ${layoutPath}`)
   }
 }
 

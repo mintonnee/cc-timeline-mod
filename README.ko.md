@@ -48,9 +48,12 @@ pnpm sync:herdr
 herdr-app do layout.switch '{"name":"main-timeline"}'
 ```
 
-`pnpm sync:herdr`는 mod를 `~/.config/herdr-app/mods`에 복사하고 탭 바 토글을 추가합니다.
-Herdr 기본 mod와 레이아웃은 read-only라서, 앱에 들어 있는 원본에서 복제본을 만듭니다. `tabs-timeline` mod는 Herdr의 `tabs`에 Timeline 버튼을 더한 것이고, `main-timeline` 레이아웃은 Herdr의 `main`에서 그 mod를 쓰고 오른쪽 패널에 타임라인을 넣은 것입니다.
-Herdr를 업데이트한 뒤 다시 실행하면 바뀐 내용이 반영됩니다. Herdr의 `tabs` mod가 예상과 달라졌으면 에러를 내고 멈춥니다.
+`pnpm sync:herdr`는 mod를 `~/.config/herdr-app/mods`에 복사하고 `main-timeline` 레이아웃을 고칩니다. 이 레이아웃은 처음 실행할 때 Herdr의 `main`을 복사해 만듭니다.
+Herdr 탭 바는 원본 그대로 두고, 같은 행 오른쪽에 `timeline-button` 블록을 붙이며, 오른쪽 패널에 타임라인 페이지를 추가합니다.
+Herdr 기본 레이아웃은 read-only라서 복사본을 고치는 방식을 씁니다.
+
+- `pnpm sync:herdr --layout <name>`: 직접 만든 다른 레이아웃(예: 다른 mod가 이미 고친 레이아웃)을 고칩니다. 다른 mod가 만든 `tab-bar` 행이 있으면 그 행을 그대로 씁니다.
+- `pnpm sync:herdr --rebuild`: Herdr 업데이트로 `main`이 바뀌었을 때, 지금의 `main`에서 `main-timeline`을 다시 만듭니다.
 
 레이아웃을 바꾸지 않고, 포커스된 터미널 옆에 패널을 pane으로 열 수도 있습니다.
 
@@ -66,7 +69,8 @@ herdr-app do pane.split '{"direction":"right","mod":"agent-timeline"}'
 | --- | --- | --- |
 | Claude Code mod | `claude/agent-timeline/` | 턴과 도구 호출을 `~/.claude/agent-timeline/`에 기록하고 Timeline pane을 그립니다 |
 | Herdr mod | `herdr/agent-timeline/` | 그 폴더를 지켜보며 포커스된 에이전트의 타임라인을 그립니다 |
-| sync 스크립트 | `scripts/` | Herdr mod를 복사하고 탭 바 토글을 만듭니다 |
+| Herdr mod | `herdr/timeline-button/` | Herdr 탭 바 옆의 Timeline 버튼 |
+| sync 스크립트 | `scripts/` | Herdr mod를 복사하고 레이아웃을 고칩니다 |
 
 두 mod는 파일로만 정보를 주고받습니다.
 
