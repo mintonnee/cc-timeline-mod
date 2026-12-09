@@ -4,8 +4,10 @@
 //   node scripts/sync-herdr.mjs            copy once
 //   node scripts/sync-herdr.mjs --watch    copy, then again on every save
 //   node scripts/sync-herdr.mjs --remove   delete the copies this script made
-// It also puts a Timeline button beside Herdr's tab bar (see timeline-layout.mjs),
-// patching the `main-timeline` layout, made from Herdr's `main` when missing:
+// It also derives the tab bar from Herdr's sheet-tabs (see sheet-tabs.mjs), with
+// a Timeline button beside Files and Changes, and points the `main-timeline`
+// layout at it and the timeline page (see timeline-layout.mjs), making the layout
+// from Herdr's `main` when missing. Run it again after a Herdr update:
 //   --layout <name>   patch that layout of yours instead (not one Herdr ships)
 //   --rebuild         make the layout again from Herdr's current `main`
 import { copyFile, mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises'
@@ -14,7 +16,8 @@ import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { LAYOUT, OLD_TABS, isPatched, patchLayout } from './timeline-layout.mjs'
+import { SHEET_TABS, TABS_CLONE, patchTabs } from './sheet-tabs.mjs'
+import { LAYOUT, OLD_BUTTON, OLD_TABS, isPatched, patchLayout } from './timeline-layout.mjs'
 
 // The shareable folder, laid out like Herdr's home (see herdr/timeline/RECIPE.md).
 const source = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'herdr', 'timeline', 'mods')
@@ -53,6 +56,22 @@ async function sync(name) {
   console.log(`${name}: ${files.length} files -> ${to}`)
 }
 
+/** Writes the tab bar clone, patched from the sheet-tabs this Herdr ships. */
+async function deriveTabs() {
+  const from = join(target, SHEET_TABS)
+  const to = join(target, TABS_CLONE)
+  if (!(await isOurs(to))) throw new Error(`${to} exists and this script did not make it`)
+  const main = patchTabs(await readFile(join(from, 'main.js'), 'utf8'))
+  await mkdir(to, { recursive: true })
+  await writeFile(join(to, MARKER), `derived from ${from}\n`)
+  const files = (await readdir(from, { withFileTypes: true })).filter(
+    entry => entry.isFile() && !entry.name.startsWith('.') && !APP_WRITTEN.has(entry.name) && entry.name !== 'main.js',
+  )
+  for (const file of files) await copyFile(join(from, file.name), join(to, file.name))
+  await writeFile(join(to, 'main.js'), main)
+  console.log(`${TABS_CLONE}: derived from Herdr's ${SHEET_TABS} -> ${to}`)
+}
+
 async function remove(name) {
   const to = join(target, name)
   if (!(await exists(join(to, MARKER)))) {
@@ -87,15 +106,19 @@ async function syncToggle() {
     throw new Error(`${layoutPath} exists and this script did not make it; pass --layout ${LAYOUT} to patch it anyway`)
   }
   const layout = patchLayout(base)
+  await deriveTabs()
   await writeFile(layoutPath, `${JSON.stringify(layout, null, 2)}\n`)
   console.log(`${layoutName}: ${isRebuild ? "made from Herdr's main" : 'patched'} -> ${layoutPath}`)
-  // An earlier version installed a clone of Herdr's tabs; the layout no longer uses it.
+  // What earlier versions installed, which the layout no longer uses.
   await remove(OLD_TABS)
+  await remove(OLD_BUTTON)
   console.log(`switch to it: herdr-app do layout.switch '{"name":"${layoutName}"}'`)
 }
 
 async function removeToggle() {
   await remove(OLD_TABS)
+  await remove(OLD_BUTTON)
+  await remove(TABS_CLONE)
   if (layoutName === LAYOUT && (await exists(layoutPath)) && isPatched(JSON.parse(await readFile(layoutPath, 'utf8')))) {
     await rm(layoutPath)
     console.log(`${layoutName}: removed ${layoutPath}`)

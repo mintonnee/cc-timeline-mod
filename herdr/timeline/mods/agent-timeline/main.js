@@ -2,7 +2,7 @@
 // the Claude Code agent-timeline mod records them under ~/.claude/agent-timeline.
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, Scrollbar, v_virtual_list, VirtualListScrollHandle } from "gpui-base";
-import { agents, focused, home, hc, exec, run, notify, readTextFile, watchFolder, theme, settings, nextCommand } from "herdr";
+import { agents, focused, home, hc, props, exec, run, notify, readTextFile, watchFolder, theme, settings, nextCommand } from "herdr";
 import { parseTimeline, parsePointer, toRows, formatDuration, formatClock, describeEnd, noticeLabel, expansion, jumpTarget, isOnFocusButton, TAIL, HEIGHT, parseHead, sortHeads, folderName, formatAgo, resumeCommand } from "./model.js";
 
 const SPINNER = "mods/workspace-chrome/spinner.svg", FOCUS = "mods/agent-timeline/focus.svg";
@@ -269,20 +269,26 @@ export default class AgentTimeline extends View {
         ? "Nothing recorded yet. Timelines come from the agent-timeline mod for Claude Code."
         : `No timeline for ${agent.program?.name ?? agent.app}. Only Claude Code sessions are recorded.`)
       : null;
-    return v_flex().id("agent-timeline").on_size_change((size, cx) => { if (size.width !== this.width) { this.width = size.width; cx.notify(); } }).size_full().min_h(0).rounded(10).overflow_hidden().bg(t.background).border_1().border_color(t.border).text_color(t.foreground).text_size(13)
+    // Bare in the sheet's panel, like Herdr's Files and Changes: no card, a 32px header.
+    const bare = props()?.bare === true;
+    const head = (px) => h_flex().h(bare ? 32 : 42).flex_none().px(px).gap(8).items_center()
+      .when(bare, (el) => el.text_size(12.5)).when(!bare, (el) => el.border_b(1).border_color(t.border));
+    const title = (text) => (bare ? div().font_medium() : div().font_semibold()).child(text);
+    return v_flex().id("agent-timeline").on_size_change((size, cx) => { if (size.width !== this.width) { this.width = size.width; cx.notify(); } }).size_full().min_h(0).overflow_hidden().text_color(t.foreground).text_size(13)
+      .when(!bare, (el) => el.rounded(10).bg(t.background).border_1().border_color(t.border))
       .child(this.listing
         // The list: a click shows a session; closing it goes back to the focused agent.
-        ? h_flex().h(42).flex_none().px(14).gap(8).items_center().border_b(1).border_color(t.border)
-          .child(div().flex_1().font_semibold().child("Sessions"))
+        ? head(14)
+          .child(title("Sessions").flex_1())
           .child(this.button("sessions-close", "Follow focus", t, (_e, cx) => this.pin(null, cx)))
         : pinned
-        ? h_flex().h(42).flex_none().px(10).gap(8).items_center().border_b(1).border_color(t.border)
+        ? head(10)
           .child(this.button("sessions-back", "‹ Sessions", t, (_e, cx) => { this.listing = true; this.loadSessions(cx); cx.notify(); }))
           .child(div().flex_1().min_w(0).truncate().text_size(12).text_color(t.muted).child(pinned.title || folderName(pinned.cwd)))
           .child(this.button("sessions-resume", live ? `Go to ${live}` : "Resume", t, (_e, cx) => this.resume(pinned, cx)))
-        : h_flex().h(42).flex_none().px(14).gap(8).items_center().border_b(1).border_color(t.border)
-          .child(div().font_semibold().child("Timeline"))
-          .child(div().flex_1().min_w(0).truncate().text_right().text_size(12).text_color(t.dim).child(agent ? `${agent.space_name} · ${agent.title || agent.program?.name || agent.address}` : ""))
+        : head(14)
+          .child(title("Timeline"))
+          .child(div().flex_1().min_w(0).truncate().text_right().text_size(bare ? 12.5 : 12).text_color(t.dim).child(agent ? `${agent.space_name} · ${agent.title || agent.program?.name || agent.address}` : ""))
           .when(Boolean(agent), (el) => el.child(div().w(8).h(8).flex_none().rounded(4).bg(t[agent.status] ?? t.unknown)))
           .child(this.button("sessions-open", "Sessions", t, (_e, cx) => { this.listing = true; this.loadSessions(cx); cx.notify(); })))
       .when(this.listing, (el) => el.child(this.sessions(t, width)))
