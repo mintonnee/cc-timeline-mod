@@ -44,8 +44,8 @@ Herdr 안에서 실행 중인 에이전트에게 이렇게 요청하세요.
 Read ~/.config/herdr-app/AGENTS.md, then add this layout: https://github.com/mintonnee/cc-timeline-mod/tree/main/herdr/timeline
 ```
 
-에이전트가 [`herdr/timeline/RECIPE.md`](herdr/timeline/RECIPE.md)를 따라 `mods/agent-timeline`과 `mods/timeline-button`을 복사하고, `main-timeline` 레이아웃을 추가한 뒤 그 레이아웃으로 전환합니다.
-Herdr 탭 바는 원본 그대로 두고 그 옆에 Timeline 버튼 블록을 붙이며, 오른쪽 패널에 타임라인 페이지를 추가합니다.
+에이전트가 [`herdr/timeline/RECIPE.md`](herdr/timeline/RECIPE.md)를 따라 `mods/agent-timeline`을 복사하고, 설치된 Herdr의 탭 바로 `sheet-tabs-timeline`을 만들고, `main-timeline` 레이아웃을 추가한 뒤 그 레이아웃으로 전환합니다.
+탭 바는 Files, Changes, Timeline 버튼을 탭과 같은 모양으로 그리고, 페이지가 열린 버튼은 아래 패널과 이어집니다. 오른쪽 패널에는 타임라인 페이지를 추가합니다.
 `ctrl-shift-l`로 원래 레이아웃으로 돌아갈 수 있습니다.
 
 직접 설치하려면 Node 18 이상이 필요합니다.
@@ -57,9 +57,10 @@ node scripts/sync-herdr.mjs
 herdr-app do layout.switch '{"name":"main-timeline"}'
 ```
 
-스크립트는 mod를 `~/.config/herdr-app/mods`에 복사하고 `main-timeline` 레이아웃을 고칩니다. 이 레이아웃은 처음 실행할 때 설치된 Herdr의 `main`을 복사해 만듭니다(Herdr 기본 레이아웃은 read-only라서 복사본을 고칩니다).
+스크립트는 mod를 `~/.config/herdr-app/mods`에 복사하고, 설치된 Herdr의 `sheet-tabs`로 `sheet-tabs-timeline`을 만든 뒤 `main-timeline` 레이아웃을 고칩니다. 이 레이아웃은 처음 실행할 때 설치된 Herdr의 `main`을 복사해 만듭니다(Herdr 기본 mod와 레이아웃은 read-only라서 복사본을 고칩니다).
+탭 바 패치는 바꿀 코드를 정확히 지정해 둡니다. Herdr 업데이트로 그 코드가 바뀌면 잘못 고치지 않고 에러를 내며 멈춥니다. Herdr를 업데이트한 뒤에는 스크립트를 다시 실행하세요.
 
-- `--layout <name>`: 직접 만든 다른 레이아웃(예: 다른 mod가 이미 고친 레이아웃)을 고칩니다. 다른 mod가 만든 `tab-bar` 행이 있으면 그 행을 그대로 씁니다.
+- `--layout <name>`: 직접 만든 다른 레이아웃(예: 다른 mod가 이미 고친 레이아웃)을 고칩니다. Herdr의 `sheet-tabs` 탭 바를 쓰는 레이아웃이어야 합니다.
 - `--rebuild`: Herdr 업데이트로 `main`이 바뀌었을 때, 지금의 `main`에서 `main-timeline`을 다시 만듭니다.
 - `--remove`: 스크립트가 설치한 것을 모두 지웁니다. `herdr-app do layout.switch '{"name":"main"}'`으로 Herdr 기본 레이아웃으로 돌아갑니다.
 
@@ -75,8 +76,7 @@ herdr-app do pane.split '{"direction":"right","mod":"agent-timeline"}'
 | --- | --- | --- |
 | Claude Code mod | `claude/agent-timeline/` | 턴과 도구 호출을 `~/.claude/agent-timeline/`에 기록하고 Timeline pane을 그립니다 |
 | Herdr mod | `herdr/timeline/mods/agent-timeline/` | 그 폴더를 지켜보며 포커스된 에이전트의 타임라인을 그립니다 |
-| Herdr mod | `herdr/timeline/mods/timeline-button/` | Herdr 탭 바 옆의 Timeline 버튼 |
-| sync 스크립트 | `scripts/` | Herdr mod를 복사하고 레이아웃을 고칩니다 |
+| sync 스크립트 | `scripts/` | Herdr mod를 복사하고, Timeline 버튼이 들어간 탭 바를 만들고, 레이아웃을 고칩니다 |
 
 두 mod는 파일로만 정보를 주고받습니다.
 

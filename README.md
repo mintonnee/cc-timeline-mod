@@ -44,8 +44,8 @@ Ask the agent running in Herdr:
 Read ~/.config/herdr-app/AGENTS.md, then add this layout: https://github.com/mintonnee/cc-timeline-mod/tree/main/herdr/timeline
 ```
 
-It follows [`herdr/timeline/RECIPE.md`](herdr/timeline/RECIPE.md): copies `mods/agent-timeline` and `mods/timeline-button`, adds the `main-timeline` layout and switches to it.
-Herdr's own tab bar stays as it ships, with a Timeline button block after it, and the right panel gets the timeline page.
+It follows [`herdr/timeline/RECIPE.md`](herdr/timeline/RECIPE.md): copies `mods/agent-timeline`, makes `sheet-tabs-timeline` from your Herdr's tab bar, adds the `main-timeline` layout and switches to it.
+The tab bar draws Files, Changes and Timeline like its tabs, the one whose page shows joined to the panel below, and the right panel gets the timeline page.
 `ctrl-shift-l` switches back to your layout.
 
 By hand, with Node 18 or later:
@@ -57,9 +57,10 @@ node scripts/sync-herdr.mjs
 herdr-app do layout.switch '{"name":"main-timeline"}'
 ```
 
-The script copies the mods into `~/.config/herdr-app/mods` and patches `main-timeline`, made from your Herdr's `main` the first time (Herdr's own layouts are read-only, which is why it patches a copy).
+The script copies the mods into `~/.config/herdr-app/mods`, derives `sheet-tabs-timeline` from the `sheet-tabs` your Herdr ships, and patches `main-timeline`, made from your Herdr's `main` the first time (Herdr's own mods and layouts are read-only, which is why it patches copies).
+Each edit to the tab bar names the code it replaces: when a Herdr update changed that code, the script stops with an error rather than guess. Run it again after a Herdr update.
 
-- `--layout <name>` patches a layout of your own instead, e.g. one another mod already changed. A `tab-bar` row another mod added is reused.
+- `--layout <name>` patches a layout of your own instead, e.g. one another mod already changed. It needs Herdr's `sheet-tabs` tab bar.
 - `--rebuild` makes `main-timeline` again from Herdr's current `main`, after a Herdr update changed it.
 - `--remove` deletes everything it installed; `herdr-app do layout.switch '{"name":"main"}'` returns to Herdr's layout.
 
@@ -75,8 +76,7 @@ herdr-app do pane.split '{"direction":"right","mod":"agent-timeline"}'
 | --- | --- | --- |
 | Claude Code mod | `claude/agent-timeline/` | Records turns and tool calls to `~/.claude/agent-timeline/` and draws the Timeline pane |
 | Herdr mod | `herdr/timeline/mods/agent-timeline/` | Watches that folder and draws the timeline of the focused agent |
-| Herdr mod | `herdr/timeline/mods/timeline-button/` | The Timeline button beside Herdr's tab bar |
-| Sync script | `scripts/` | Copies the Herdr mods and patches the layout |
+| Sync script | `scripts/` | Copies the Herdr mods, derives the tab bar with the Timeline button, and patches the layout |
 
 The two mods share only files:
 
